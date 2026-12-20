@@ -1,0 +1,1001 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Despesas Fixas</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=IBM+Plex+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+    <style>
+      :root{
+        --bg:#e9ede9;
+        --paper:#ffffff;
+        --paper-2:#f4f6f3;
+        --ink:#16221b;
+        --muted:#5d6d62;
+        --line:#d5ddd5;
+        --accent:#14634a;
+        --accent-ink:#ffffff;
+        --accent-soft:#e2efe7;
+        --amber:#b97d14;
+        --amber-soft:#f7ecd4;
+        --danger:#b3372c;
+        --header:#123c2d;
+        --header-ink:#f2f7f3;
+        --header-muted:#b9d2c2;
+        --shadow:0 10px 30px rgba(18,60,45,.10);
+        --radius:16px;
+      }
+      @media (prefers-color-scheme: dark){
+        :root{
+          --bg:#0e130f;
+          --paper:#171f19;
+          --paper-2:#1d2820;
+          --ink:#edf3ee;
+          --muted:#a7b8ab;
+          --line:#2c3a2f;
+          --accent:#57c493;
+          --accent-ink:#0c1a12;
+          --accent-soft:#1d3327;
+          --amber:#e0aa4e;
+          --amber-soft:#332a17;
+          --danger:#e07a6f;
+          --header:#0d2c20;
+          --header-ink:#f2f7f3;
+          --header-muted:#a9c6b3;
+          --shadow:0 10px 30px rgba(0,0,0,.35);
+        }
+      }
+      *{box-sizing:border-box}
+      html{-webkit-text-size-adjust:100%}
+      body{
+        margin:0;
+        background:var(--bg);
+        color:var(--ink);
+        font-family:"Archivo",system-ui,-apple-system,"Segoe UI",sans-serif;
+        font-size:16px;
+        line-height:1.45;
+        padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+      }
+      button,select,input{font:inherit;color:inherit}
+      button{cursor:pointer}
+      .wrap{max-width:1120px;margin:0 auto;padding:0 16px 96px}
+
+      /* ---------- topo ---------- */
+      header.band{background:var(--header);color:var(--header-ink)}
+      .band-inner{max-width:1120px;margin:0 auto;padding:28px 16px 24px}
+      h1{margin:0;font-size:clamp(28px,5vw,40px);font-weight:800;letter-spacing:-.02em;line-height:1.1}
+      .band p{margin:8px 0 0;color:var(--header-muted);max-width:640px;font-size:15.5px}
+      .band .formula{
+        display:inline-block;margin-top:14px;padding:7px 12px;border:1px solid rgba(255,255,255,.28);
+        border-radius:999px;font-family:"IBM Plex Mono",monospace;font-size:13.5px;color:var(--header-ink);
+      }
+
+      /* ---------- identificação ---------- */
+      .ident{
+        display:grid;grid-template-columns:1fr 220px;gap:12px;
+        margin:18px 0 14px;
+      }
+      .field label{display:block;font-size:13px;font-weight:700;letter-spacing:.02em;color:var(--muted);margin:0 0 6px 2px}
+      .field input,.field select{
+        width:100%;min-height:46px;padding:10px 12px;border:1px solid var(--line);
+        border-radius:10px;background:var(--paper);outline:none;
+      }
+      .field input:focus,.field select:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+
+      /* ---------- layout principal ---------- */
+      .grid{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;align-items:start}
+      .card{
+        background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);
+        box-shadow:var(--shadow);padding:18px;
+      }
+      .card h2{margin:0;font-size:19px;font-weight:800;letter-spacing:-.01em}
+      .card .hint{margin:4px 0 0;color:var(--muted);font-size:14px}
+      .dropzone{
+        display:block;width:100%;text-align:left;margin-top:14px;padding:16px;
+        border:1.5px dashed var(--amber);border-radius:12px;background:var(--amber-soft);color:var(--ink);
+      }
+      .dropzone strong{display:block;font-size:16px;font-weight:800}
+      .dropzone span{display:block;margin-top:3px;font-size:13.5px;color:var(--muted)}
+      .dropzone.arrastando{border-style:solid;box-shadow:0 0 0 3px var(--accent-soft)}
+      .dropzone:disabled{opacity:.65;cursor:wait}
+      .boletos-status{list-style:none;margin:10px 0 0;padding:0;font-size:13.5px}
+      .boletos-status:empty{margin:0}
+      .boletos-status li{padding:7px 10px;border:1px solid var(--line);border-radius:9px;background:var(--paper-2);margin-top:6px}
+      .boletos-status li.ok{color:var(--accent);font-weight:600}
+      .boletos-status li.alerta{color:var(--amber);font-weight:600}
+      .boletos-status li.erro{color:var(--danger);font-weight:600}
+
+      /* ---------- linhas de despesa ---------- */
+      .rows-head,.row{
+        display:grid;
+        grid-template-columns:minmax(0,1fr) 118px 152px 38px;
+        gap:8px;align-items:center;
+      }
+      .rows-head{
+        margin:16px 0 6px;padding:0 2px;
+        font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);
+      }
+      .rows-head .r{text-align:right}
+      .row{padding:5px 0;border-bottom:1px dashed var(--line)}
+      .row input,.row select{
+        width:100%;min-height:44px;padding:9px 11px;border:1px solid var(--line);
+        border-radius:10px;background:var(--paper-2);outline:none;
+      }
+      .row input:focus,.row select:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft);background:var(--paper)}
+      .row .valor{text-align:right;font-family:"IBM Plex Mono",monospace;font-size:15px}
+      .row .mensal{
+        grid-column:1/-1;text-align:right;font-size:12.5px;color:var(--muted);
+        font-family:"IBM Plex Mono",monospace;margin:-2px 46px 2px 0;display:none;
+      }
+      .row.anual .mensal{display:block}
+      .row .detalhe{
+        grid-column:1/-1;text-align:right;font-size:12.5px;color:var(--amber);font-weight:600;
+        margin:-2px 46px 2px 0;display:none;
+      }
+      .row.tem-detalhe .detalhe{display:block}
+      .remover{
+        width:38px;height:44px;border:1px solid transparent;border-radius:10px;background:transparent;
+        color:var(--muted);font-size:20px;line-height:1;
+      }
+      .remover:hover{color:var(--danger);border-color:var(--line)}
+      .add{
+        margin-top:14px;width:100%;min-height:48px;border:1.5px dashed var(--accent);
+        border-radius:12px;background:var(--accent-soft);color:var(--accent);
+        font-weight:700;font-size:15px;
+      }
+      @media (prefers-color-scheme: dark){ .add{color:var(--accent)} }
+      .total-linha{
+        display:flex;justify-content:space-between;align-items:baseline;gap:12px;
+        margin-top:16px;padding-top:14px;border-top:2px solid var(--ink);
+      }
+      .total-linha .rotulo{font-weight:800;font-size:16px}
+      .total-linha .rotulo small{display:block;font-weight:500;color:var(--muted);font-size:13px}
+      .total-linha .num{font-family:"IBM Plex Mono",monospace;font-weight:700;font-size:clamp(20px,4.5vw,27px);white-space:nowrap}
+
+      /* ---------- resultado ---------- */
+      .resultado{position:sticky;top:16px}
+      .venda-box{margin-top:14px}
+      .venda-box input{
+        font-family:"IBM Plex Mono",monospace;font-size:20px;font-weight:600;text-align:right;
+        background:var(--amber-soft);border-color:var(--amber);
+      }
+      .pct-box{
+        margin-top:16px;text-align:center;padding:20px 12px 16px;border-radius:14px;
+        background:var(--accent-soft);border:1px solid var(--line);
+      }
+      .pct-box .pct{
+        font-family:"IBM Plex Mono",monospace;font-weight:700;line-height:1;
+        font-size:clamp(46px,9vw,64px);color:var(--accent);letter-spacing:-.02em;
+      }
+      .pct-box .pct-rotulo{margin-top:8px;font-weight:700;font-size:15px}
+      .pct-box .pct-conta{margin-top:3px;color:var(--muted);font-size:13.5px;font-family:"IBM Plex Mono",monospace}
+      .mini-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+      .mini{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--paper-2)}
+      .mini .rotulo{font-size:12.5px;font-weight:700;color:var(--muted);line-height:1.3}
+      .mini .num{font-family:"IBM Plex Mono",monospace;font-weight:700;font-size:18px;margin-top:5px;white-space:nowrap}
+      .mini input{
+        width:64px;min-height:36px;padding:4px 8px;border:1px solid var(--line);border-radius:8px;
+        background:var(--paper);font-family:"IBM Plex Mono",monospace;text-align:right;outline:none;
+      }
+      .mini input:focus{border-color:var(--accent)}
+      .mini .linha-input{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:13.5px;color:var(--muted);flex-wrap:wrap}
+
+      .secao{margin-top:22px}
+      .secao h3{margin:0 0 10px;font-size:15px;font-weight:800}
+      .barra-linha{margin:0 0 10px}
+      .barra-topo{display:flex;justify-content:space-between;gap:10px;font-size:13.5px}
+      .barra-topo .nome{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      .barra-topo .v{font-family:"IBM Plex Mono",monospace;color:var(--muted);white-space:nowrap}
+      .barra{height:8px;border-radius:99px;background:var(--paper-2);border:1px solid var(--line);margin-top:4px;overflow:hidden}
+      .barra i{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .25s ease}
+      .vazio{color:var(--muted);font-size:14px;margin:0}
+
+      table.cenarios{width:100%;border-collapse:collapse;font-size:14px}
+      table.cenarios th,table.cenarios td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;font-family:"IBM Plex Mono",monospace}
+      table.cenarios th{font-family:"Archivo",sans-serif;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+      table.cenarios th:first-child,table.cenarios td:first-child{text-align:left;font-family:"Archivo",sans-serif}
+      table.cenarios tr.atual td{font-weight:700;background:var(--accent-soft)}
+      table.cenarios tr:last-child td{border-bottom:none}
+
+      .acoes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:20px}
+      .btn{
+        min-height:50px;border-radius:12px;border:1px solid var(--accent);
+        background:var(--accent);color:var(--accent-ink);font-weight:700;font-size:15px;padding:10px;
+      }
+      .btn.secundario{background:transparent;color:var(--accent)}
+      .btn:active{transform:translateY(1px)}
+      .limpar{
+        margin-top:12px;width:100%;min-height:44px;border:none;background:transparent;
+        color:var(--muted);font-weight:600;font-size:14px;text-decoration:underline;text-underline-offset:3px;
+      }
+      .limpar.confirmando{color:var(--danger);text-decoration:none;font-weight:800}
+      .aviso-copiado{min-height:20px;text-align:center;color:var(--accent);font-weight:700;font-size:14px;margin-top:8px}
+
+      /* ---------- barra inferior (celular) ---------- */
+      .barra-fixa{display:none}
+
+      @media (max-width:900px){
+        .grid{grid-template-columns:1fr}
+        .resultado{position:static}
+      }
+      @media (max-width:620px){
+        .wrap{padding:0 12px 110px}
+        .band-inner{padding:22px 12px 20px}
+        .ident{grid-template-columns:1fr 150px}
+        .card{padding:15px 13px}
+        .rows-head{display:none}
+        .row{
+          grid-template-columns:1fr 132px 38px;
+          grid-template-areas:"nome nome remover" "freq valor valor";
+          padding:9px 0;
+        }
+        .row .nome{grid-area:nome}
+        .row .freq{grid-area:freq}
+        .row .valor{grid-area:valor}
+        .row .remover{grid-area:remover}
+        .row .mensal,.row .detalhe{margin-right:0}
+        .mini-grid{grid-template-columns:1fr}
+        .barra-fixa{
+          display:flex;justify-content:space-between;align-items:center;gap:12px;
+          position:fixed;left:0;right:0;bottom:0;z-index:20;
+          background:var(--header);color:var(--header-ink);
+          padding:10px 16px calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+          box-shadow:0 -6px 24px rgba(0,0,0,.25);
+        }
+        .barra-fixa .rotulo{font-size:12px;color:var(--header-muted);line-height:1.25}
+        .barra-fixa .num{font-family:"IBM Plex Mono",monospace;font-weight:700;font-size:17px;white-space:nowrap}
+        .barra-fixa .pct-mini{text-align:right}
+        .barra-fixa .pct-mini .num{font-size:22px;color:#8fe0b8}
+      }
+      @media (prefers-reduced-motion:reduce){
+        .barra i{transition:none}
+      }
+      @media print{
+        .barra-fixa,.acoes,.limpar,.add,.remover,.dropzone,.boletos-status{display:none!important}
+        body{background:#fff}
+        .card{box-shadow:none}
+        .wrap{padding-bottom:20px}
+      }
+    </style>
+  </head>
+  <body>
+    <header class="band">
+      <div class="band-inner">
+        <h1>Despesas fixas do mês</h1>
+        <p>Some todos os custos fixos da loja e divida pela venda do mês. O percentual que sair é a despesa fixa que entra no cálculo do preço de venda. Dá para jogar os boletos em PDF aqui que eles já entram na relação.</p>
+        <span class="formula">despesa fixa ÷ venda do mês = %</span>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <div class="ident">
+        <div class="field">
+          <label for="loja">Loja / empresa</label>
+          <input id="loja" type="text" placeholder="Nome da loja" autocomplete="off" />
+        </div>
+        <div class="field">
+          <label for="mes">Mês de referência</label>
+          <input id="mes" type="month" />
+        </div>
+      </div>
+
+      <div class="grid">
+        <!-- Despesas -->
+        <section class="card" aria-labelledby="titulo-despesas">
+          <h2 id="titulo-despesas">1. Despesas fixas</h2>
+          <p class="hint">Preencha o valor de cada uma, ou adicione os boletos em PDF que eu puxo o valor deles. Se a despesa é anual (13º, férias, IPTU, seguro), escolha “por ano” que ela é dividida por 12. Pode renomear, apagar e adicionar linhas.</p>
+
+          <button type="button" class="dropzone" id="boletos-drop">
+            <strong>Adicionar boletos em PDF</strong>
+            <span>Toque para escolher os arquivos ou arraste aqui. Leio o beneficiário, o valor e o vencimento de cada boleto e já coloco na relação abaixo. Confira os valores antes de fechar.</span>
+          </button>
+          <input id="boletos-arquivo" type="file" accept="application/pdf,.pdf" multiple hidden />
+          <ul class="boletos-status" id="boletos-status" aria-live="polite"></ul>
+
+          <div class="rows-head" aria-hidden="true">
+            <span>Despesa</span><span>Período</span><span class="r">Valor (R$)</span><span></span>
+          </div>
+          <div id="linhas"></div>
+
+          <button type="button" class="add" id="adicionar">+ Adicionar despesa</button>
+
+          <div class="total-linha">
+            <div class="rotulo">Total da despesa fixa<small>por mês</small></div>
+            <div class="num" id="total-mes">R$ 0,00</div>
+          </div>
+        </section>
+
+        <!-- Resultado -->
+        <section class="card resultado" aria-labelledby="titulo-resultado">
+          <h2 id="titulo-resultado">2. Venda do mês e resultado</h2>
+
+          <div class="field venda-box">
+            <label for="venda">Venda do mês (faturamento) — R$</label>
+            <input id="venda" type="text" inputmode="decimal" placeholder="0,00" autocomplete="off" />
+          </div>
+
+          <div class="pct-box">
+            <div class="pct" id="pct">—</div>
+            <div class="pct-rotulo">de despesa fixa sobre a venda</div>
+            <div class="pct-conta" id="pct-conta">Preencha as despesas e a venda do mês</div>
+          </div>
+
+          <div class="mini-grid">
+            <div class="mini">
+              <div class="rotulo">Custo fixo por dia de loja aberta</div>
+              <div class="num" id="por-dia">R$ 0,00</div>
+              <div class="linha-input">
+                <input id="dias" type="text" inputmode="numeric" value="26" aria-label="Dias de loja aberta no mês" />
+                <span>dias abertos no mês</span>
+              </div>
+            </div>
+            <div class="mini">
+              <div class="rotulo">Venda necessária para a despesa ser a meta</div>
+              <div class="num" id="venda-meta">—</div>
+              <div class="linha-input">
+                <span>meta de</span>
+                <input id="meta" type="text" inputmode="decimal" value="15" aria-label="Meta de percentual de despesa fixa" />
+                <span>% da venda</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="secao">
+            <h3>Maiores despesas</h3>
+            <div id="maiores"><p class="vazio">Nenhuma despesa preenchida ainda.</p></div>
+          </div>
+
+          <div class="secao">
+            <h3>Se a venda mudar</h3>
+            <table class="cenarios">
+              <thead><tr><th>Venda do mês</th><th>Valor</th><th>Despesa fixa</th></tr></thead>
+              <tbody id="cenarios">
+                <tr><td colspan="3" style="text-align:left;color:var(--muted);font-family:Archivo,sans-serif">Informe a venda do mês para ver os cenários.</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="acoes">
+            <button type="button" class="btn" id="copiar">Copiar resumo</button>
+            <button type="button" class="btn secundario" id="baixar">Baixar planilha</button>
+          </div>
+          <div class="aviso-copiado" id="aviso" role="status" aria-live="polite"></div>
+          <button type="button" class="limpar" id="limpar">Limpar todos os valores</button>
+        </section>
+      </div>
+    </main>
+
+    <div class="barra-fixa" aria-hidden="true">
+      <div>
+        <div class="rotulo">Despesa fixa / mês</div>
+        <div class="num" id="barra-total">R$ 0,00</div>
+      </div>
+      <div class="pct-mini">
+        <div class="rotulo">sobre a venda</div>
+        <div class="num" id="barra-pct">—</div>
+      </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script>
+      (function () {
+        "use strict";
+
+        var PADRAO = [
+          "Aluguel",
+          "Salários (folha de pagamento)",
+          "Encargos da folha (INSS, FGTS)",
+          "13º salário e férias",
+          "Pró-labore dos sócios",
+          "Energia elétrica",
+          "Água",
+          "Telefone e internet",
+          "Contabilidade",
+          "Sistema / programas",
+          "IPTU, alvará e taxas",
+          "Seguro",
+          "Manutenção e limpeza",
+          "Marketing / divulgação",
+          "Outras despesas"
+        ];
+
+        var linhasEl = document.getElementById("linhas");
+        var lojaEl = document.getElementById("loja");
+        var mesEl = document.getElementById("mes");
+        var vendaEl = document.getElementById("venda");
+        var diasEl = document.getElementById("dias");
+        var metaEl = document.getElementById("meta");
+        var boletosAdicionados = {};
+
+        var brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+        function fmt(v) { return brl.format(v || 0); }
+        function fmtPct(v) {
+          return v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + "%";
+        }
+
+        /* Aceita 1.234,56 / 1234,56 / 1234.56 / 27.765 */
+        function parseValor(texto) {
+          if (!texto) return 0;
+          var s = String(texto).replace(/[R$\s]/g, "");
+          if (!s) return 0;
+          if (s.indexOf(",") !== -1) {
+            s = s.replace(/\./g, "").replace(",", ".");
+          } else if (/^\d{1,3}(\.\d{3})+$/.test(s)) {
+            s = s.replace(/\./g, "");
+          }
+          var n = parseFloat(s);
+          return isNaN(n) || n < 0 ? 0 : n;
+        }
+
+        function formatarCampo(el) {
+          var v = parseValor(el.value);
+          el.value = v > 0
+            ? v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+            : "";
+        }
+
+        function criarLinha(nome, opcoes) {
+          opcoes = (opcoes && typeof opcoes === "object") ? opcoes : {};
+          var row = document.createElement("div");
+          row.className = "row";
+
+          var nomeEl = document.createElement("input");
+          nomeEl.type = "text";
+          nomeEl.className = "nome";
+          nomeEl.value = nome || "";
+          nomeEl.placeholder = "Nome da despesa";
+          nomeEl.setAttribute("aria-label", "Nome da despesa");
+
+          var freqEl = document.createElement("select");
+          freqEl.className = "freq";
+          freqEl.setAttribute("aria-label", "Período da despesa");
+          var opMes = document.createElement("option");
+          opMes.value = "mes"; opMes.textContent = "por mês";
+          var opAno = document.createElement("option");
+          opAno.value = "ano"; opAno.textContent = "por ano ÷ 12";
+          freqEl.appendChild(opMes);
+          freqEl.appendChild(opAno);
+
+          var valorEl = document.createElement("input");
+          valorEl.type = "text";
+          valorEl.className = "valor";
+          valorEl.inputMode = "decimal";
+          valorEl.placeholder = "0,00";
+          valorEl.setAttribute("aria-label", "Valor da despesa em reais");
+
+          if (opcoes.freq) freqEl.value = opcoes.freq;
+          if (opcoes.valor > 0) {
+            valorEl.value = opcoes.valor.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+          }
+
+          var removerEl = document.createElement("button");
+          removerEl.type = "button";
+          removerEl.className = "remover";
+          removerEl.textContent = "×";
+          removerEl.title = "Apagar esta despesa";
+          removerEl.setAttribute("aria-label", "Apagar esta despesa");
+
+          var mensalEl = document.createElement("div");
+          mensalEl.className = "mensal";
+
+          var detalheEl = document.createElement("div");
+          detalheEl.className = "detalhe";
+          if (opcoes.detalhe) {
+            detalheEl.textContent = opcoes.detalhe;
+            row.classList.add("tem-detalhe");
+          }
+          if (opcoes.vencimento) row.dataset.vencimento = opcoes.vencimento;
+          if (opcoes.chave) row.dataset.chave = opcoes.chave;
+
+          row.appendChild(nomeEl);
+          row.appendChild(freqEl);
+          row.appendChild(valorEl);
+          row.appendChild(removerEl);
+          row.appendChild(mensalEl);
+          row.appendChild(detalheEl);
+
+          valorEl.addEventListener("input", recalcular);
+          nomeEl.addEventListener("input", recalcular);
+          freqEl.addEventListener("change", recalcular);
+          valorEl.addEventListener("blur", function () { formatarCampo(valorEl); recalcular(); });
+          removerEl.addEventListener("click", function () {
+            if (row.dataset.chave) delete boletosAdicionados[row.dataset.chave];
+            row.parentNode.removeChild(row);
+            recalcular();
+          });
+
+          linhasEl.appendChild(row);
+          return row;
+        }
+
+        function lerDespesas() {
+          var itens = [];
+          var rows = linhasEl.querySelectorAll(".row");
+          for (var i = 0; i < rows.length; i++) {
+            var nome = rows[i].querySelector(".nome").value.trim();
+            var freq = rows[i].querySelector(".freq").value;
+            var informado = parseValor(rows[i].querySelector(".valor").value);
+            var mensal = freq === "ano" ? informado / 12 : informado;
+            var mensalEl = rows[i].querySelector(".mensal");
+            if (freq === "ano" && informado > 0) {
+              rows[i].classList.add("anual");
+              mensalEl.textContent = "= " + fmt(mensal) + " por mês";
+            } else {
+              rows[i].classList.remove("anual");
+              mensalEl.textContent = "";
+            }
+            itens.push({ nome: nome, freq: freq, informado: informado, mensal: mensal, vencimento: rows[i].dataset.vencimento || "" });
+          }
+          return itens;
+        }
+
+        function mesPorExtenso() {
+          if (!mesEl.value) return "";
+          var partes = mesEl.value.split("-");
+          var nomes = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
+          var idx = parseInt(partes[1], 10) - 1;
+          if (idx < 0 || idx > 11) return "";
+          return nomes[idx] + "/" + partes[0];
+        }
+
+        function recalcular() {
+          var itens = lerDespesas();
+          var total = 0;
+          itens.forEach(function (it) { total += it.mensal; });
+          var venda = parseValor(vendaEl.value);
+          var pct = venda > 0 ? (total / venda) * 100 : null;
+
+          document.getElementById("total-mes").textContent = fmt(total);
+          document.getElementById("barra-total").textContent = fmt(total);
+          document.getElementById("pct").textContent = pct === null ? "—" : fmtPct(pct);
+          document.getElementById("barra-pct").textContent = pct === null ? "—" : fmtPct(pct);
+          document.getElementById("pct-conta").textContent =
+            pct === null
+              ? (total > 0 ? "Agora informe a venda do mês" : "Preencha as despesas e a venda do mês")
+              : fmt(total) + " ÷ " + fmt(venda);
+
+          var dias = parseValor(diasEl.value);
+          document.getElementById("por-dia").textContent = dias > 0 ? fmt(total / dias) : "—";
+
+          var meta = parseValor(metaEl.value);
+          document.getElementById("venda-meta").textContent =
+            meta > 0 && total > 0 ? fmt(total / (meta / 100)) : "—";
+
+          /* maiores despesas */
+          var maioresEl = document.getElementById("maiores");
+          var preenchidas = itens.filter(function (it) { return it.mensal > 0; })
+            .sort(function (a, b) { return b.mensal - a.mensal; })
+            .slice(0, 6);
+          if (!preenchidas.length || total <= 0) {
+            maioresEl.innerHTML = '<p class="vazio">Nenhuma despesa preenchida ainda.</p>';
+          } else {
+            var max = preenchidas[0].mensal;
+            maioresEl.innerHTML = "";
+            preenchidas.forEach(function (it) {
+              var pctItem = (it.mensal / total) * 100;
+              var div = document.createElement("div");
+              div.className = "barra-linha";
+              var topo = document.createElement("div");
+              topo.className = "barra-topo";
+              var nomeSpan = document.createElement("span");
+              nomeSpan.className = "nome";
+              nomeSpan.textContent = it.nome || "Despesa sem nome";
+              var vSpan = document.createElement("span");
+              vSpan.className = "v";
+              vSpan.textContent = fmt(it.mensal) + " · " +
+                pctItem.toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + "%";
+              topo.appendChild(nomeSpan);
+              topo.appendChild(vSpan);
+              var barra = document.createElement("div");
+              barra.className = "barra";
+              var fill = document.createElement("i");
+              fill.style.width = Math.max(3, (it.mensal / max) * 100) + "%";
+              barra.appendChild(fill);
+              div.appendChild(topo);
+              div.appendChild(barra);
+              maioresEl.appendChild(div);
+            });
+          }
+
+          /* cenários */
+          var cenEl = document.getElementById("cenarios");
+          if (venda <= 0) {
+            cenEl.innerHTML = '<tr><td colspan="3" style="text-align:left;color:var(--muted)">Informe a venda do mês para ver os cenários.</td></tr>';
+          } else {
+            var fatores = [
+              { rotulo: "Venda 20% menor", f: 0.8, atual: false },
+              { rotulo: "Venda 10% menor", f: 0.9, atual: false },
+              { rotulo: "Venda informada", f: 1, atual: true },
+              { rotulo: "Venda 10% maior", f: 1.1, atual: false },
+              { rotulo: "Venda 20% maior", f: 1.2, atual: false }
+            ];
+            cenEl.innerHTML = "";
+            fatores.forEach(function (c) {
+              var v = venda * c.f;
+              var tr = document.createElement("tr");
+              if (c.atual) tr.className = "atual";
+              var td1 = document.createElement("td"); td1.textContent = c.rotulo;
+              var td2 = document.createElement("td"); td2.textContent = fmt(v);
+              var td3 = document.createElement("td"); td3.textContent = fmtPct((total / v) * 100);
+              tr.appendChild(td1); tr.appendChild(td2); tr.appendChild(td3);
+              cenEl.appendChild(tr);
+            });
+          }
+
+          return { itens: itens, total: total, venda: venda, pct: pct };
+        }
+
+        /* ---------- ações ---------- */
+        document.getElementById("adicionar").addEventListener("click", function () {
+          var row = criarLinha("");
+          recalcular();
+          row.querySelector(".nome").focus();
+        });
+
+        vendaEl.addEventListener("input", recalcular);
+        vendaEl.addEventListener("blur", function () { formatarCampo(vendaEl); recalcular(); });
+        diasEl.addEventListener("input", recalcular);
+        metaEl.addEventListener("input", recalcular);
+
+        function montarResumo() {
+          var r = recalcular();
+          var linhas = [];
+          var titulo = "DESPESAS FIXAS";
+          if (lojaEl.value.trim()) titulo += " — " + lojaEl.value.trim();
+          if (mesPorExtenso()) titulo += " (" + mesPorExtenso() + ")";
+          linhas.push(titulo);
+          linhas.push("");
+          r.itens.forEach(function (it) {
+            if (it.mensal > 0) {
+              var linha = "• " + (it.nome || "Despesa sem nome") + ": " + fmt(it.mensal) + "/mês";
+              if (it.freq === "ano") linha += " (" + fmt(it.informado) + "/ano ÷ 12)";
+              if (it.vencimento) linha += " — boleto, vencimento " + it.vencimento;
+              linhas.push(linha);
+            }
+          });
+          linhas.push("");
+          linhas.push("Total da despesa fixa: " + fmt(r.total) + "/mês");
+          if (r.venda > 0) {
+            linhas.push("Venda do mês: " + fmt(r.venda));
+            linhas.push("Despesa fixa sobre a venda: " + fmtPct(r.pct));
+          }
+          return linhas.join("\n");
+        }
+
+        var avisoEl = document.getElementById("aviso");
+        var avisoTimer = null;
+        function avisar(msg) {
+          avisoEl.textContent = msg;
+          if (avisoTimer) clearTimeout(avisoTimer);
+          avisoTimer = setTimeout(function () { avisoEl.textContent = ""; }, 3500);
+        }
+
+        document.getElementById("copiar").addEventListener("click", function () {
+          var texto = montarResumo();
+          function ok() { avisar("Resumo copiado. É só colar no WhatsApp."); }
+          function falhou() { avisar("Não consegui copiar automaticamente neste aparelho."); }
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(texto).then(ok, falhou);
+          } else {
+            var ta = document.createElement("textarea");
+            ta.value = texto;
+            ta.style.position = "fixed";
+            ta.style.opacity = "0";
+            document.body.appendChild(ta);
+            ta.select();
+            try { document.execCommand("copy") ? ok() : falhou(); }
+            catch (e) { falhou(); }
+            document.body.removeChild(ta);
+          }
+        });
+
+        document.getElementById("baixar").addEventListener("click", function () {
+          var r = recalcular();
+          function num(v) { return v.toFixed(2).replace(".", ","); }
+          var csv = [];
+          csv.push("Despesa;Período;Valor informado (R$);Valor mensal (R$);Vencimento do boleto");
+          r.itens.forEach(function (it) {
+            if (it.mensal > 0 || it.nome) {
+              var nome = (it.nome || "Despesa sem nome").replace(/;/g, ",");
+              csv.push(nome + ";" + (it.freq === "ano" ? "por ano" : "por mês") + ";" +
+                num(it.informado) + ";" + num(it.mensal) + ";" + (it.vencimento || ""));
+            }
+          });
+          csv.push("TOTAL DESPESA FIXA MENSAL;;;" + num(r.total) + ";");
+          if (r.venda > 0) {
+            csv.push("Venda do mês;;;" + num(r.venda) + ";");
+            csv.push("Despesa fixa sobre a venda;;;" +
+              r.pct.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + "%;");
+          }
+          var blob = new Blob(["\ufeff" + csv.join("\r\n")], { type: "text/csv;charset=utf-8" });
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement("a");
+          var sufixo = mesEl.value ? "-" + mesEl.value : "";
+          a.href = url;
+          a.download = "despesas-fixas" + sufixo + ".csv";
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+          avisar("Planilha baixada.");
+        });
+
+        var limparEl = document.getElementById("limpar");
+        var confirmando = false;
+        var limparTimer = null;
+        limparEl.addEventListener("click", function () {
+          if (!confirmando) {
+            confirmando = true;
+            limparEl.textContent = "Tem certeza? Toque de novo para limpar tudo";
+            limparEl.classList.add("confirmando");
+            limparTimer = setTimeout(function () {
+              confirmando = false;
+              limparEl.textContent = "Limpar todos os valores";
+              limparEl.classList.remove("confirmando");
+            }, 4000);
+            return;
+          }
+          clearTimeout(limparTimer);
+          confirmando = false;
+          limparEl.textContent = "Limpar todos os valores";
+          limparEl.classList.remove("confirmando");
+          linhasEl.innerHTML = "";
+          boletosAdicionados = {};
+          document.getElementById("boletos-status").innerHTML = "";
+          PADRAO.forEach(criarLinha);
+          vendaEl.value = "";
+          recalcular();
+          avisar("Valores limpos.");
+        });
+
+
+        /* ---------- boletos em PDF ---------- */
+        var dropEl = document.getElementById("boletos-drop");
+        var arquivoEl = document.getElementById("boletos-arquivo");
+        var statusEl = document.getElementById("boletos-status");
+        var lendoBoletos = false;
+
+        function registrarStatus(texto, tipo) {
+          var li = document.createElement("li");
+          li.className = tipo || "ok";
+          li.textContent = texto;
+          statusEl.appendChild(li);
+        }
+
+        function limparNome(nome) {
+          return String(nome || "")
+            .replace(/\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}/g, " ")
+            .replace(/\b\d{3}\.\d{3}\.\d{3}-\d{2}\b/g, " ")
+            .replace(/\s+/g, " ")
+            .replace(/\s+\d[\d./-]*$/, "")
+            .replace(/^[-–—:·\s]+|[-–—:·\s]+$/g, "")
+            .trim();
+        }
+
+        /* Fator de vencimento da linha digitável -> data.
+           Ciclo antigo: dias desde 07/10/1997. Ciclo novo (22/02/2025 em diante): 1000 = 22/02/2025.
+           Vale a data mais perto de hoje. */
+        function dataDoFator(fator) {
+          if (!fator) return "";
+          var hoje = new Date();
+          hoje.setHours(0, 0, 0, 0);
+          var candidatos = [];
+          var d1 = new Date(1997, 9, 7);
+          d1.setDate(d1.getDate() + fator);
+          candidatos.push(d1);
+          if (fator >= 1000) {
+            var d2 = new Date(2025, 1, 22);
+            d2.setDate(d2.getDate() + (fator - 1000));
+            candidatos.push(d2);
+          }
+          candidatos.sort(function (a, b) { return Math.abs(a - hoje) - Math.abs(b - hoje); });
+          var d = candidatos[0];
+          function pad(n) { return (n < 10 ? "0" : "") + n; }
+          return pad(d.getDate()) + "/" + pad(d.getMonth() + 1) + "/" + d.getFullYear();
+        }
+
+        function analisarBoleto(texto, nomeArquivo) {
+          var resultado = { nome: "", valor: 0, vencimento: "", chave: "" };
+          var plano = texto.replace(/ /g, " ");
+
+          /* Linha digitável: fonte mais confiável de valor e vencimento */
+          var mBoleto = plano.match(/\d{5}\.?\d{5}\s+\d{5}\.?\d{6}\s+\d{5}\.?\d{6}\s+\d\s+\d{14}/) ||
+                        plano.match(/\b\d{47}\b/);
+          var mArrecadacao = plano.match(/\d{11}-\d(?:\s+\d{11}-\d){3}/) || plano.match(/\b8\d{47}\b/);
+          if (mBoleto) {
+            var digitos = mBoleto[0].replace(/\D/g, "");
+            if (digitos.length === 47) {
+              resultado.chave = digitos;
+              resultado.valor = parseInt(digitos.slice(37, 47), 10) / 100;
+              resultado.vencimento = dataDoFator(parseInt(digitos.slice(33, 37), 10));
+            }
+          } else if (mArrecadacao) {
+            /* Conta de luz/água/telefone: tira os dígitos verificadores e lê o valor do código de barras */
+            var dig = mArrecadacao[0].replace(/\D/g, "");
+            if (dig.length === 48) {
+              resultado.chave = dig;
+              var barras = dig.slice(0, 11) + dig.slice(12, 23) + dig.slice(24, 35) + dig.slice(36, 47);
+              if (barras.charAt(2) === "6" || barras.charAt(2) === "8") {
+                resultado.valor = parseInt(barras.slice(4, 15), 10) / 100;
+              }
+            }
+          }
+
+          if (!resultado.vencimento) {
+            var mv = plano.match(/vencimento[^0-9]{0,40}(\d{2}\/\d{2}\/\d{4})/i);
+            if (mv) resultado.vencimento = mv[1];
+          }
+
+          if (!resultado.valor) {
+            var rotulos = [/valor do documento/i, /valor cobrado/i, /valor a pagar/i, /total a pagar/i, /valor/i];
+            for (var i = 0; i < rotulos.length && !resultado.valor; i++) {
+              var idx = plano.search(rotulos[i]);
+              if (idx !== -1) {
+                var mm = plano.slice(idx, idx + 120).match(/\d{1,3}(?:\.\d{3})*,\d{2}/);
+                if (mm) resultado.valor = parseValor(mm[0]);
+              }
+            }
+          }
+          if (!resultado.valor) {
+            var todos = plano.match(/\d{1,3}(?:\.\d{3})*,\d{2}/g) || [];
+            todos.forEach(function (t) {
+              var v = parseValor(t);
+              if (v > resultado.valor) resultado.valor = v;
+            });
+          }
+
+          /* Beneficiário / cedente */
+          var linhas = plano.split("\n").map(function (l) { return l.trim(); }).filter(Boolean);
+          for (var j = 0; j < linhas.length && !resultado.nome; j++) {
+            if (!/benefici[aá]rio|cedente/i.test(linhas[j])) continue;
+            var resto = limparNome(linhas[j]
+              .replace(/ag[eê]ncia\s*\/?\s*c[oó]digo/gi, " ")
+              .replace(/benefici[aá]rio|cedente/gi, " ")
+              .replace(/vencimento/gi, " ")
+              .replace(/\d{2}\/\d{2}\/\d{4}/g, " "));
+            if (resto.length >= 3 && /[a-záéíóúâêôãõç]/i.test(resto) &&
+                !/ag[eê]ncia|c[oó]digo|nosso n[uú]mero|nome|raz[aã]o social/i.test(resto)) {
+              resultado.nome = resto;
+            } else {
+              for (var k = j + 1; k < Math.min(j + 3, linhas.length); k++) {
+                var cand = limparNome(linhas[k].replace(/\d{2}\/\d{2}\/\d{4}/g, " "));
+                if (cand.length >= 3 && /[a-záéíóúâêôãõç]/i.test(cand) &&
+                    !/vencimento|valor|pagador|sacado|ag[eê]ncia|nosso n[uú]mero|documento|esp[eé]cie|aceite|carteira/i.test(cand)) {
+                  resultado.nome = cand;
+                  break;
+                }
+              }
+            }
+          }
+          if (!resultado.nome) {
+            resultado.nome = limparNome(nomeArquivo.replace(/\.pdf$/i, "").replace(/[-_]+/g, " ")) || "Boleto";
+          }
+          if (resultado.nome.length > 60) resultado.nome = resultado.nome.slice(0, 60).trim();
+          if (!resultado.chave) {
+            resultado.chave = resultado.nome.toLowerCase() + "|" + resultado.valor + "|" + resultado.vencimento;
+          }
+          return resultado;
+        }
+
+        function extrairTextoPDF(arquivo) {
+          return arquivo.arrayBuffer().then(function (buffer) {
+            return pdfjsLib.getDocument({ data: buffer }).promise;
+          }).then(function (pdf) {
+            var paginas = [];
+            var cadeia = Promise.resolve();
+            function enfileirar(n) {
+              cadeia = cadeia.then(function () {
+                return pdf.getPage(n)
+                  .then(function (pagina) { return pagina.getTextContent(); })
+                  .then(function (conteudo) {
+                    var texto = "";
+                    conteudo.items.forEach(function (item) {
+                      texto += item.str + (item.hasEOL ? "\n" : " ");
+                    });
+                    paginas.push(texto);
+                  });
+              });
+            }
+            for (var n = 1; n <= pdf.numPages; n++) enfileirar(n);
+            return cadeia.then(function () { return paginas.join("\n"); });
+          });
+        }
+
+        function nomeDoArquivo(arquivo) {
+          return limparNome(arquivo.name.replace(/\.pdf$/i, "").replace(/[-_]+/g, " ")) || "Boleto";
+        }
+
+        function processarBoletos(arquivos) {
+          var pdfs = [];
+          for (var i = 0; i < arquivos.length; i++) {
+            var a = arquivos[i];
+            if (/\.pdf$/i.test(a.name) || a.type === "application/pdf") pdfs.push(a);
+            else registrarStatus(a.name + " não é PDF, não entrou.", "erro");
+          }
+          if (!pdfs.length || lendoBoletos) return;
+          if (typeof pdfjsLib === "undefined") {
+            registrarStatus("Não consegui carregar o leitor de PDF. Confira a internet e tente de novo.", "erro");
+            return;
+          }
+          pdfjsLib.GlobalWorkerOptions.workerSrc =
+            "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+          lendoBoletos = true;
+          dropEl.disabled = true;
+          var indice = 0;
+          function proximo() {
+            if (indice >= pdfs.length) {
+              lendoBoletos = false;
+              dropEl.disabled = false;
+              dropEl.querySelector("strong").textContent = "Adicionar boletos em PDF";
+              recalcular();
+              return;
+            }
+            var arquivo = pdfs[indice++];
+            dropEl.querySelector("strong").textContent =
+              "Lendo boleto " + indice + " de " + pdfs.length + "…";
+            extrairTextoPDF(arquivo).then(function (texto) {
+              if (!texto || texto.replace(/\s/g, "").length < 20) {
+                criarLinha(nomeDoArquivo(arquivo),
+                  { detalhe: "Boleto em PDF · não consegui ler o texto, preencha o valor" });
+                registrarStatus(arquivo.name + ": PDF sem texto legível (parece foto). Coloquei na relação para você preencher o valor.", "alerta");
+                return;
+              }
+              var b = analisarBoleto(texto, arquivo.name);
+              if (boletosAdicionados[b.chave]) {
+                registrarStatus(b.nome + " (" + fmt(b.valor) + ") já estava na relação, não dupliquei.", "alerta");
+                return;
+              }
+              boletosAdicionados[b.chave] = true;
+              var detalhe = "Boleto em PDF" + (b.vencimento ? " · vencimento " + b.vencimento : "");
+              criarLinha(b.nome, { valor: b.valor, detalhe: detalhe, vencimento: b.vencimento, chave: b.chave });
+              if (b.valor > 0) {
+                registrarStatus(b.nome + " — " + fmt(b.valor) +
+                  (b.vencimento ? " · vencimento " + b.vencimento : "") + " entrou na relação.", "ok");
+              } else {
+                registrarStatus(b.nome + ": não achei o valor no PDF, preencha na relação.", "alerta");
+              }
+            }).catch(function () {
+              criarLinha(nomeDoArquivo(arquivo),
+                { detalhe: "Boleto em PDF · não consegui abrir, preencha o valor" });
+              registrarStatus(arquivo.name + ": não consegui abrir este PDF. Coloquei na relação para você preencher.", "erro");
+            }).then(proximo);
+          }
+          proximo();
+        }
+
+        dropEl.addEventListener("click", function () { arquivoEl.click(); });
+        arquivoEl.addEventListener("change", function () {
+          processarBoletos(arquivoEl.files);
+          arquivoEl.value = "";
+        });
+        ["dragenter", "dragover"].forEach(function (ev) {
+          dropEl.addEventListener(ev, function (e) {
+            e.preventDefault();
+            dropEl.classList.add("arrastando");
+          });
+        });
+        ["dragleave", "drop"].forEach(function (ev) {
+          dropEl.addEventListener(ev, function (e) {
+            e.preventDefault();
+            dropEl.classList.remove("arrastando");
+          });
+        });
+        dropEl.addEventListener("drop", function (e) {
+          if (e.dataTransfer && e.dataTransfer.files) processarBoletos(e.dataTransfer.files);
+        });
+
+        /* ---------- início ---------- */
+        PADRAO.forEach(criarLinha);
+        var hoje = new Date();
+        var mm = String(hoje.getMonth() + 1);
+        if (mm.length < 2) mm = "0" + mm;
+        mesEl.value = hoje.getFullYear() + "-" + mm;
+        recalcular();
+      })();
+    </script>
+  </body>
+</html>
